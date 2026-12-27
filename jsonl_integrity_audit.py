@@ -39,8 +39,9 @@ def _reject_constant(_value):
 def _read_bounded_line(stream: BinaryIO, limit: int) -> tuple[bytes, bool, int]:
     """Bound line content bytes, excluding LF or CRLF terminators."""
     data = stream.readline(limit + 2)
-    content = data[:-1] if data.endswith(b"\n") else data
-    if content.endswith(b"\r"):
+    has_lf = data.endswith(b"\n")
+    content = data[:-1] if has_lf else data
+    if has_lf and content.endswith(b"\r"):
         content = content[:-1]
     too_large = len(content) > limit
     if not too_large or data.endswith(b"\n"):
@@ -74,8 +75,9 @@ def inspect_stream(stream: BinaryIO, path: str, max_line_bytes: int = DEFAULT_MA
             code = "line_too_large"
         else:
             offset += len(raw)
-            content = raw[:-1] if raw.endswith(b"\n") else raw
-            if content.endswith(b"\r"):
+            has_lf = raw.endswith(b"\n")
+            content = raw[:-1] if has_lf else raw
+            if has_lf and content.endswith(b"\r"):
                 content = content[:-1]
             code = ""
             if not content.strip():
