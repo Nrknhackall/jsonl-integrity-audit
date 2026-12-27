@@ -37,10 +37,14 @@ def _reject_constant(_value):
     raise ValueError("non-standard numeric constant")
 
 def _read_bounded_line(stream: BinaryIO, limit: int) -> tuple[bytes, bool, int]:
-    """Read at most limit+1 bytes, draining oversized physical lines in chunks."""
-    data = stream.readline(limit + 1)
-    if len(data) <= limit or data.endswith(b"\n"):
-        return data, False, len(data)
+    """Bound line content bytes, excluding LF or CRLF terminators."""
+    data = stream.readline(limit + 2)
+    content = data[:-1] if data.endswith(b"\n") else data
+    if content.endswith(b"\r"):
+        content = content[:-1]
+    too_large = len(content) > limit
+    if not too_large or data.endswith(b"\n"):
+        return data, too_large, len(data)
     consumed = len(data)
     while True:
         tail = stream.readline(65536)

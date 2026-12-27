@@ -46,6 +46,17 @@ class JsonlAuditTests(unittest.TestCase):
         self.assertEqual(r.issues[0].code, "line_too_large")
         self.assertEqual((r.lines, r.invalid, r.issues[1].byte_offset), (2, 2, 10))
 
+    def test_line_limit_excludes_lf_and_crlf_terminators(self):
+        lf = self.check(b'1\n', max_line_bytes=1)
+        crlf = self.check(b'1\r\n', max_line_bytes=1)
+        self.assertEqual((lf.valid, lf.invalid, lf.oversized), (1, 0, 0))
+        self.assertEqual((crlf.valid, crlf.invalid, crlf.oversized), (1, 0, 0))
+
+    def test_oversized_crlf_line_is_drained_and_offset_tracks_next_line(self):
+        r = self.check(b'12\r\n1\n', max_line_bytes=1)
+        self.assertEqual((r.lines, r.valid, r.invalid, r.oversized), (2, 1, 1, 1))
+        self.assertEqual((r.issues[0].code, r.issues[0].byte_offset), ("line_too_large", 0))
+
     def test_issue_cap_counts_omitted(self):
         r = self.check(b'x\ny\nz', max_errors=1)
         self.assertEqual((len(r.issues), r.omitted_issues, r.invalid), (1, 2, 3))
