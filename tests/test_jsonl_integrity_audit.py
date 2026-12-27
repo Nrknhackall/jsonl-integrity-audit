@@ -52,6 +52,12 @@ class JsonlAuditTests(unittest.TestCase):
         self.assertEqual((lf.valid, lf.invalid, lf.oversized), (1, 0, 0))
         self.assertEqual((crlf.valid, crlf.invalid, crlf.oversized), (1, 0, 0))
 
+    def test_lone_cr_without_lf_counts_as_line_content(self):
+        oversized = self.check(b'1\r', max_line_bytes=1)
+        within_limit = self.check(b'1\r', max_line_bytes=2)
+        self.assertEqual((oversized.valid, oversized.invalid, oversized.oversized), (0, 1, 1))
+        self.assertEqual((within_limit.valid, within_limit.invalid, within_limit.oversized), (1, 0, 0))
+
     def test_oversized_crlf_line_is_drained_and_offset_tracks_next_line(self):
         r = self.check(b'12\r\n1\n', max_line_bytes=1)
         self.assertEqual((r.lines, r.valid, r.invalid, r.oversized), (2, 1, 1, 1))
